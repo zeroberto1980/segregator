@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f0eb" />
+  <title>Na Później</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #f5f0eb;
+      font-family: Georgia, serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 88px;
+    }
+
+    .page { display: none; width: 100%; max-width: 480px; padding: 36px 20px 0; }
+    .page.active { display: block; }
+
+    h1 { font-size: 30px; font-weight: 800; color: #1a1612; letter-spacing: -1px; }
+    .subtitle { color: #8a7f74; font-size: 13px; margin-top: 4px; font-family: sans-serif; }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+
+    .btn-add { border: none; border-radius: 24px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: sans-serif; color: #fff; white-space: nowrap; transition: transform 0.15s; }
+    .btn-add:active { transform: scale(0.95); }
+    .btn-add.orange { background: #e85d26; box-shadow: 0 4px 14px rgba(232,93,38,0.35); }
+    .btn-add.blue   { background: #2a6496; box-shadow: 0 4px 14px rgba(42,100,150,0.3); }
+
+    .tags { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+    .tag { display: flex; align-items: center; gap: 5px; background: #fff; color: #3a3530; border: 1.5px solid #ddd8d0; border-radius: 20px; padding: 7px 13px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: sans-serif; transition: all 0.2s; }
+    .tag.active { background: #1a1612; color: #fff; border-color: #1a1612; }
+    .tag-count { background: #f0ece6; color: #8a7f74; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 700; }
+    .tag.active .tag-count { background: #e85d26; color: #fff; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+    .toolbar-left { display: flex; gap: 7px; }
+    .btn-tool { background: #f0ece6; border: 1.5px solid #ddd8d0; border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: sans-serif; color: #3a3530; transition: border-color 0.2s; }
+    .btn-tool:hover { border-color: #e85d26; }
+    .btn-link { background: none; border: none; color: #8a7f74; font-size: 13px; cursor: pointer; font-family: sans-serif; text-decoration: underline; }
+
+    .flash { margin-top: 8px; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-family: sans-serif; font-weight: 500; text-align: center; display: none; }
+    .flash.ok  { background: #e6f4ea; color: #2d7a3a; display: block; }
+    .flash.err { background: #fde8e0; color: #c0392b; display: block; }
+
+    .list { width: 100%; max-width: 480px; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .empty { text-align: center; color: #b0a89e; font-size: 15px; padding: 40px 0; font-family: sans-serif; }
+
+    .card { background: #fff; border-radius: 16px; padding: 14px 15px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #ede8e0; }
+    .card.done { background: #f0ece6; box-shadow: none; border-color: #e8e2da; }
+    .card-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .card.done .card-icon { opacity: 0.5; }
+    .card-body { flex: 1; min-width: 0; }
+    .card-title { font-weight: 700; font-size: 15px; color: #1a1612; font-family: Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card.done .card-title { color: #b0a89e; text-decoration: line-through; }
+    .card-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+    .card-link { color: #e85d26; font-size: 12px; font-family: sans-serif; text-decoration: none; font-weight: 500; }
+    .card-date { color: #c0b8b0; font-size: 12px; font-family: sans-serif; }
+    .card-note { color: #8a7f74; font-size: 13px; margin-top: 3px; font-family: sans-serif; word-break: break-word; }
+    .card-badge { border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 600; font-family: sans-serif; }
+    .card-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-action { border: none; border-radius: 10px; width: 32px; height: 32px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .btn-done { background: #f0ece6; }
+    .btn-del  { background: #f0ece6; color: #c0b8b0; }
+    .btn-del:hover { background: #fde8e0; color: #e85d26; }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    .pri-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(26,22,18,0.5); display: none; align-items: flex-end; justify-content: center; z-index: 100; backdrop-filter: blur(4px); }
+    .overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 24px 24px 0 0; padding: 28px 22px 40px; width: 100%; max-width: 480px; box-shadow: 0 -8px 40px rgba(0,0,0,0.15); animation: slideUp 0.25s ease; }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-title { font-size: 20px; font-weight: 800; font-family: Georgia, serif; color: #1a1612; }
+    .btn-close { background: #f0ece6; border: none; border-radius: 10px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; color: #8a7f74; }
+
+    .form { display: flex; flex-direction: column; gap: 12px; }
+    input, textarea { border: 1.5px solid #ddd8d0; border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: sans-serif; color: #1a1612; background: #faf8f5; outline: none; width: 100%; }
+    input:focus, textarea:focus { border-color: #e85d26; }
+    textarea { resize: vertical; min-height: 72px; }
+
+    .btn-group { display: flex; gap: 8px; }
+    .btn-pick { flex: 1; padding: 10px 0; border-radius: 12px; border: 1.5px solid #ddd8d0; background: #faf8f5; color: #3a3530; cursor: pointer; font-size: 13px; font-family: sans-serif; font-weight: 500; transition: all 0.2s; }
+    .btn-pick.active { background: #1a1612; color: #fff; border-color: #1a1612; }
+    .btn-submit { border: none; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: sans-serif; color: #fff; margin-top: 4px; }
+    .btn-submit.orange { background: #e85d26; box-shadow: 0 4px 14px rgba(232,93,38,0.3); }
+    .btn-submit.blue   { background: #2a6496; box-shadow: 0 4px 14px rgba(42,100,150,0.3); }
+    .btn-submit:disabled { background: #ddd8d0 !important; box-shadow: none !important; cursor: not-allowed; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e8e2da; display: flex; justify-content: center; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); z-index: 50; }
+    .nav-inner { display: flex; width: 100%; max-width: 480px; }
+    .nav-btn { flex: 1; background: none; border: none; cursor: pointer; padding: 12px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-icon { font-size: 22px; }
+    .nav-label { font-size: 11px; font-family: sans-serif; font-weight: 400; color: #b0a89e; border-bottom: 2px solid transparent; padding-bottom: 2px; transition: all 0.2s; }
+    .nav-btn.active .nav-label { font-weight: 700; color: #1a1612; border-bottom-color: #e85d26; }
+
+    .footer { color: #c0b8b0; font-size: 12px; font-family: sans-serif; padding: 16px 0 8px; display: flex; gap: 16px; }
+    .footer span { cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<!-- NA PÓŹNIEJ -->
+<div class="page active" id="page-pozniej">
+  <div class="header-row">
+    <div>
+      <h1>Na Później</h1>
+      <p class="subtitle" id="np-subtitle">0 rzeczy do przejrzenia</p>
+    </div>
+    <button class="btn-add orange" onclick="npOpenModal()">+ Dodaj</button>
+  </div>
+  <div class="tags" id="np-tags"></div>
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="btn-tool" onclick="npExport()">⬇ Eksportuj</button>
+      <label class="btn-tool">⬆ Importuj<input type="file" accept=".json" onchange="npImport(event)" style="display:none"/></label>
+    </div>
+    <button class="btn-link" id="np-toggle-done" onclick="npToggleDone()">Pokaż ukończone</button>
+  </div>
+  <div class="flash" id="np-flash"></div>
+</div>
+<div class="list" id="np-list"></div>
+
+<!-- MOJE SPRAWY -->
+<div class="page" id="page-sprawy">
+  <div class="header-row">
+    <div>
+      <h1>Moje Sprawy</h1>
+      <p class="subtitle" id="ms-subtitle">0 zadań do zrobienia</p>
+    </div>
+    <button class="btn-add blue" onclick="msOpenModal()">+ Dodaj</button>
+  </div>
+  <div class="tags" id="ms-tags"></div>
+  <div class="toolbar">
+    <div></div>
+    <button class="btn-link" id="ms-toggle-done" onclick="msToggleDone()">Pokaż zrobione</button>
+  </div>
+</div>
+<div class="list" id="ms-list"></div>
+
+<div class="footer" style="width:100%;max-width:480px;padding-left:20px;">
+  <span>Polityka Prywatności</span><span>·</span><span>Regulamin</span>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" id="nav-pozniej" onclick="switchTab('pozniej')">
+      <span class="nav-icon">🔖</span><span class="nav-label">Na Później</span>
+    </button>
+    <button class="nav-btn" id="nav-sprawy" onclick="switchTab('sprawy')">
+      <span class="nav-icon">✅</span><span class="nav-label">Moje Sprawy</span>
+    </button>
+  </div>
+</div>
+
+<!-- NP MODAL -->
+<div class="overlay" id="np-overlay" onclick="if(event.target===this)npCloseModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Dodaj pozycję</span>
+      <button class="btn-close" onclick="npCloseModal()">✕</button>
+    </div>
+    <div class="form">
+      <input id="np-title" type="text" placeholder="Tytuł *" oninput="npCheckForm()"/>
+      <input id="np-url"   type="url"  placeholder="Link (opcjonalnie)"/>
+      <div class="btn-group" id="np-cats"></div>
+      <button class="btn-submit orange" id="np-submit" onclick="npSave()" disabled>Dodaj</button>
+    </div>
+  </div>
+</div>
+
+<!-- MS MODAL -->
+<div class="overlay" id="ms-overlay" onclick="if(event.target===this)msCloseModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="ms-modal-title">Nowe zadanie</span>
+      <button class="btn-close" onclick="msCloseModal()">✕</button>
+    </div>
+    <div class="form">
+      <input    id="ms-title" type="text" placeholder="Co trzeba zrobić? *" oninput="msCheckForm()"/>
+      <textarea id="ms-note"  placeholder="Notatka (opcjonalnie)"></textarea>
+      <div class="btn-group" id="ms-pris"></div>
+      <button class="btn-submit blue" id="ms-submit" onclick="msSave()" disabled>Dodaj</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────
+const CATS = [
+  { id: "ksiazki",  label: "Książki",  icon: "📖", color: "#e8c9a0" },
+  { id: "filmy",    label: "Filmy",    icon: "▶",  color: "#f4a9a8" },
+  { id: "artykuly", label: "Artykuły", icon: "📄", color: "#a8c4e0" },
+];
+const PRIS = [
+  { id: "wysoki", label: "Pilne",  color: "#e85d26", bg: "#fde8e0" },
+  { id: "sredni", label: "Ważne",  color: "#d4a017", bg: "#fdf3d0" },
+  { id: "niski",  label: "Kiedyś", color: "#5a8a5e", bg: "#e0f0e2" },
+];
+
+function fmtDate(d) {
+  return d.toLocaleDateString("pl-PL",{day:"2-digit",month:"2-digit",year:"numeric"}).replace(/\//g,".");
+}
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+// ── Tab switching ─────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("page-" + (tab === "pozniej" ? "pozniej" : "sprawy")).classList.add("active");
+  document.getElementById("nav-"  + (tab === "pozniej" ? "pozniej" : "sprawy")).classList.add("active");
+  document.getElementById("np-list").style.display = tab === "pozniej" ? "flex" : "none";
+  document.getElementById("ms-list").style.display = tab === "sprawy"  ? "flex" : "none";
+}
+
+// ════════════════════════════════════════════════════════
+//  NA PÓŹNIEJ
+// ════════════════════════════════════════════════════════
+let npItems    = load("np-items", []);
+let npFilter   = null;
+let npShowDone = false;
+let npSelCat   = "artykuly";
+
+function npSaveAndRender() { save("np-items", npItems); npRender(); }
+
+function npRender() {
+  const pending = npItems.filter(i => !i.done).length;
+  document.getElementById("np-subtitle").textContent = pending + " rzeczy do przejrzenia";
+
+  const tagsEl = document.getElementById("np-tags"); tagsEl.innerHTML = "";
+  CATS.forEach(cat => {
+    const count = npItems.filter(i => i.category === cat.id && !i.done).length;
+    const btn = document.createElement("button");
+    btn.className = "tag" + (npFilter === cat.id ? " active" : "");
+    btn.innerHTML = `<span>${cat.icon}</span>${cat.label}` + (count > 0 ? `<span class="tag-count">${count}</span>` : "");
+    btn.onclick = () => { npFilter = npFilter === cat.id ? null : cat.id; npRender(); };
+    tagsEl.appendChild(btn);
+  });
+
+  document.getElementById("np-toggle-done").textContent = npShowDone ? "Ukryj ukończone" : "Pokaż ukończone";
+
+  const listEl = document.getElementById("np-list");
+  const filtered = npItems.filter(i => {
+    if (!npShowDone && i.done) return false;
+    if (npFilter && i.category !== npFilter) return false;
+    return true;
+  }).sort((a,b) => (b.ts||0) - (a.ts||0));
+
+  listEl.innerHTML = "";
+  if (filtered.length === 0) { listEl.innerHTML = '<div class="empty">Brak pozycji — dodaj pierwszą! 🔖</div>'; return; }
+
+  filtered.forEach(item => {
+    const cat = CATS.find(c => c.id === item.category) || CATS[2];
+    const card = document.createElement("div");
+    card.className = "card" + (item.done ? " done" : "");
+    card.innerHTML = `
+      <div class="card-icon" style="background:${cat.color}">${cat.icon}</div>
+      <div class="card-body">
+        <div class="card-title">${esc(item.title)}</div>
+        <div class="card-meta">
+          ${item.url && item.url !== "#" ? `<a class="card-link" href="${esc(item.url)}" target="_blank" rel="noreferrer">↗ Otwórz</a>` : ""}
+          <span class="card-date">${item.date}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-action btn-done" onclick="npToggleItem(${item.id})">${item.done?"↩":"✓"}</button>
+        <button class="btn-action btn-del"  onclick="npDeleteItem(${item.id})">✕</button>
+      </div>`;
+    listEl.appendChild(card);
+  });
+}
+
+function npToggleItem(id) { npItems = npItems.map(i => i.id===id ? {...i,done:!i.done} : i); npSaveAndRender(); }
+function npDeleteItem(id) { npItems = npItems.filter(i => i.id!==id); npSaveAndRender(); }
+function npToggleDone()   { npShowDone = !npShowDone; npRender(); }
+
+function npOpenModal() {
+  document.getElementById("np-title").value = "";
+  document.getElementById("np-url").value   = "";
+  npSelCat = "artykuly"; npBuildCatButtons(); npCheckForm();
+  document.getElementById("np-overlay").classList.add("open");
+  setTimeout(() => document.getElementById("np-title").focus(), 100);
+}
+function npCloseModal() { document.getElementById("np-overlay").classList.remove("open"); }
+
+function npBuildCatButtons() {
+  const el = document.getElementById("np-cats"); el.innerHTML = "";
+  CATS.forEach(cat => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-pick" + (npSelCat === cat.id ? " active" : "");
+    b.textContent = cat.icon + " " + cat.label;
+    b.onclick = () => { npSelCat = cat.id; npBuildCatButtons(); };
+    el.appendChild(b);
+  });
+}
+
+function npCheckForm() {
+  document.getElementById("np-submit").disabled = !document.getElementById("np-title").value.trim();
+}
+
+function npSave() {
+  const title = document.getElementById("np-title").value.trim(); if (!title) return;
+  const url   = document.getElementById("np-url").value.trim();
+  npItems.push({ id: Date.now(), title, url: url||"#", category: npSelCat, date: fmtDate(new Date()), done: false, ts: Date.now() });
+  npSaveAndRender(); npCloseModal();
+}
+
+function npExport() {
+  const blob = new Blob([JSON.stringify(npItems,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "na-pozniej-" + fmtDate(new Date()).replace(/\./g,"-") + ".json";
+  a.click();
+}
+
+function npImport(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!Array.isArray(parsed)) throw 0;
+      npItems = parsed; npSaveAndRender();
+      npFlash("✓ Zaimportowano pomyślnie!", "ok");
+    } catch { npFlash("✗ Błąd — nieprawidłowy plik", "err"); }
+  };
+  reader.readAsText(file); e.target.value = "";
+}
+
+function npFlash(msg, type) {
+  const el = document.getElementById("np-flash");
+  el.textContent = msg; el.className = "flash " + type;
+  setTimeout(() => { el.className = "flash"; }, 3000);
+}
+
+// ════════════════════════════════════════════════════════
+//  MOJE SPRAWY
+// ════════════════════════════════════════════════════════
+let msTasks    = load("ms-tasks", []);
+let msFilter   = null;
+let msShowDone = false;
+let msSelPri   = "sredni";
+let msEditId   = null;
+
+function msSaveAndRender() { save("ms-tasks", msTasks); msRender(); }
+
+function msRender() {
+  const pending = msTasks.filter(t => !t.done).length;
+  document.getElementById("ms-subtitle").textContent = pending + " zadań do zrobienia";
+
+  const tagsEl = document.getElementById("ms-tags"); tagsEl.innerHTML = "";
+  PRIS.forEach(p => {
+    const count = msTasks.filter(t => t.priority === p.id && !t.done).length;
+    const btn = document.createElement("button");
+    btn.className = "tag" + (msFilter === p.id ? " active" : "");
+    btn.innerHTML = `<span class="pri-dot" style="background:${msFilter===p.id?"#e85d26":p.color}"></span>${p.label}` + (count > 0 ? `<span class="tag-count">${count}</span>` : "");
+    btn.onclick = () => { msFilter = msFilter === p.id ? null : p.id; msRender(); };
+    tagsEl.appendChild(btn);
+  });
+
+  document.getElementById("ms-toggle-done").textContent = msShowDone ? "Ukryj zrobione" : "Pokaż zrobione";
+
+  const listEl = document.getElementById("ms-list");
+  const filtered = msTasks.filter(t => {
+    if (!msShowDone && t.done) return false;
+    if (msFilter && t.priority !== msFilter) return false;
+    return true;
+  }).sort((a,b) => (b.ts||0) - (a.ts||0));
+
+  listEl.innerHTML = "";
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="empty">${msTasks.length===0?"Brak zadań — dodaj pierwsze! 🎉":"Brak zadań w tej kategorii"}</div>`;
+    return;
+  }
+
+  filtered.forEach(task => {
+    const pri = PRIS.find(p => p.id === task.priority) || PRIS[1];
+    const card = document.createElement("div");
+    card.className = "card" + (task.done ? " done" : "");
+    card.style.alignItems = "flex-start";
+    card.innerHTML = `
+      <div class="dot" style="background:${task.done?"#c0b8b0":pri.color}"></div>
+      <div class="card-body" style="cursor:${task.done?"default":"pointer"}" onclick="${task.done?"":"msOpenEdit("+task.id+")"}">
+        <div class="card-title">${esc(task.title)}</div>
+        ${task.note ? `<div class="card-note">${esc(task.note)}</div>` : ""}
+        <div class="card-meta" style="margin-top:5px">
+          <span class="card-badge" style="background:${task.done?"#e8e2da":pri.bg};color:${task.done?"#b0a89e":pri.color}">${pri.label}</span>
+          <span class="card-date">${task.date}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-action btn-done" onclick="msToggleTask(${task.id})">${task.done?"↩":"✓"}</button>
+        <button class="btn-action btn-del"  onclick="msDeleteTask(${task.id})">✕</button>
+      </div>`;
+    listEl.appendChild(card);
+  });
+}
+
+function msToggleTask(id) { msTasks = msTasks.map(t => t.id===id ? {...t,done:!t.done} : t); msSaveAndRender(); }
+function msDeleteTask(id) { msTasks = msTasks.filter(t => t.id!==id); msSaveAndRender(); }
+function msToggleDone()   { msShowDone = !msShowDone; msRender(); }
+
+function msOpenModal()    { msOpenEdit(null); }
+function msOpenEdit(id) {
+  msEditId = id;
+  if (id) {
+    const t = msTasks.find(t => t.id===id);
+    document.getElementById("ms-title").value = t.title;
+    document.getElementById("ms-note").value  = t.note || "";
+    msSelPri = t.priority;
+    document.getElementById("ms-modal-title").textContent = "Edytuj zadanie";
+    document.getElementById("ms-submit").textContent = "Zapisz";
+  } else {
+    document.getElementById("ms-title").value = "";
+    document.getElementById("ms-note").value  = "";
+    msSelPri = "sredni";
+    document.getElementById("ms-modal-title").textContent = "Nowe zadanie";
+    document.getElementById("ms-submit").textContent = "Dodaj";
+  }
+  msBuildPriButtons(); msCheckForm();
+  document.getElementById("ms-overlay").classList.add("open");
+  setTimeout(() => document.getElementById("ms-title").focus(), 100);
+}
+function msCloseModal() { document.getElementById("ms-overlay").classList.remove("open"); }
+
+function msBuildPriButtons() {
+  const el = document.getElementById("ms-pris"); el.innerHTML = "";
+  PRIS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-pick" + (msSelPri === p.id ? " active" : "");
+    b.innerHTML = `<span class="pri-dot" style="background:${msSelPri===p.id?"#e85d26":p.color};margin-right:5px"></span>${p.label}`;
+    b.onclick = () => { msSelPri = p.id; msBuildPriButtons(); };
+    el.appendChild(b);
+  });
+}
+
+function msCheckForm() {
+  document.getElementById("ms-submit").disabled = !document.getElementById("ms-title").value.trim();
+}
+
+function msSave() {
+  const title = document.getElementById("ms-title").value.trim(); if (!title) return;
+  const note  = document.getElementById("ms-note").value.trim();
+  if (msEditId) {
+    msTasks = msTasks.map(t => t.id===msEditId ? {...t,title,note,priority:msSelPri} : t);
+  } else {
+    msTasks.push({ id: Date.now(), title, note, priority: msSelPri, date: fmtDate(new Date()), done: false, ts: Date.now() });
+  }
+  msSaveAndRender(); msCloseModal();
+}
+
+// ── Init ──────────────────────────────────────────────────
+npBuildCatButtons();
+msBuildPriButtons();
+npRender();
+msRender();
+switchTab("pozniej");
+</script>
+</body>
+</html>
